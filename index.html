@@ -16,20 +16,20 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/png" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;600;700;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&text=melo&display=block">
 <style>
 :root{color-scheme:light;--bg:#e4dcfa;--ink:#1c1b22;--red:#ff4a38}
 *{box-sizing:border-box;min-width:0}
 html{overflow-x:hidden}
-body{margin:0;overflow-x:clip;min-height:100dvh;background:var(--bg);color:var(--ink);font:500 16px/1.35 Figtree,-apple-system,system-ui,sans-serif;display:flex;justify-content:center}
+body{margin:0;overflow-x:clip;min-height:100dvh;background:var(--bg);color:var(--ink);font:500 16px/1.35 "Baloo 2",-apple-system,system-ui,sans-serif;display:flex;justify-content:center}
 main{width:100%;max-width:434px;padding:max(32px,env(safe-area-inset-top)) 22px calc(20px + env(safe-area-inset-bottom));display:flex;flex-direction:column}
-.top{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
-.logo{margin:0;display:flex;align-items:baseline;gap:6px;line-height:.8;font-weight:800;color:inherit;text-decoration:none}
-.logo small{font-size:21px;font-weight:700;letter-spacing:-.02em}.logo b{font-size:54px;font-weight:800;letter-spacing:-.055em}
-.beta{align-self:flex-start;margin-left:2px;padding:4px 8px 5px;border-radius:20px;background:#fff;font-size:12px;line-height:1;font-weight:700;letter-spacing:0;transform:rotate(6deg)}
-.top a.how{padding:8px 0 2px;font-size:15px;font-weight:600;color:inherit;text-underline-offset:4px;text-decoration-color:#1c1b2255;white-space:nowrap}
-.tag{margin:14px 0 16px;font-size:18px;font-weight:600;line-height:1.2}
-footer{margin:26px 0 6px;text-align:center;font-size:14px;line-height:1.45;color:#58526e}
+.logo{display:block;width:196px;margin:0 0 0 -8px;line-height:0}.logo svg{display:block;width:100%;overflow:visible}
+.ml text{font:400 100px "Bagel Fat One",sans-serif;stroke-linejoin:round}
+.bt path{stroke-linejoin:round;paint-order:stroke}.bt text{stroke:none;fill:#fff;font-family:inherit;font-weight:800;text-anchor:middle}
+.tag{margin:8px 0 12px;font-size:20px;font-weight:700;line-height:1.2}
+.how{display:inline-block;padding:10px 0;margin-bottom:8px;font-size:18px;font-weight:700;color:var(--ink);text-underline-offset:4px}
+footer{margin:22px 0 6px;text-align:center;font-size:15px;line-height:1.4;color:#58526e}
 footer p{margin:0 auto;max-width:330px}footer a{color:var(--ink);font-weight:700;text-underline-offset:3px}
 a:focus-visible{outline:3px solid var(--ink);outline-offset:3px;border-radius:4px}
 button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
@@ -53,8 +53,8 @@ button:focus-visible,label:focus-within{outline:3px solid var(--ink);outline-off
 .msg{margin:0 0 6px;min-height:22px;text-align:center;font-size:15px;color:#58526e}
 .msg.err{color:#a3140a;font-weight:700}
 .grid{flex:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-content:center}
-.st{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;display:flex;flex-direction:column;align-items:center;padding:4px 0 12px;border-radius:22px;font-size:14px;font-weight:700;line-height:1.15;transition:background .15s}
-.st img{width:100%;max-width:clamp(86px,calc((100dvh - 596px)/3),116px);aspect-ratio:1;display:block;transition:transform .2s cubic-bezier(.3,1.8,.5,1)}
+.st{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;display:flex;flex-direction:column;align-items:center;padding:4px 0 12px;border-radius:22px;font-size:15px;font-weight:700;line-height:1.15;transition:background .15s}
+.st img{width:100%;max-width:clamp(88px,calc((100dvh - 640px)/3),116px);aspect-ratio:1;display:block;transition:transform .2s cubic-bezier(.3,1.8,.5,1)}
 .st[aria-pressed=true]{background:#fff}
 .st:active img{transform:scale(.92)}
 @media (hover:hover){.st:hover img{transform:scale(1.1) rotate(-6deg)}}
@@ -65,7 +65,7 @@ button:focus-visible,label:focus-within{outline:3px solid var(--ink);outline-off
 </head>
 <body>
 <main>
-  <header class="top"><h1 class="logo" aria-label="Voice Melo, beta"><small>voice</small><b>melo</b><span class="beta">Beta</span></h1><a class="how" href="how.html">How it works</a></header>
+  <h1 class="logo" id="logo" role="img" aria-label="Voice Melo, beta"><svg viewBox="0 0 312 140" aria-hidden="true"><defs><filter id="grain" x="-20%" y="-20%" width="140%" height="140%"><feTurbulence type="fractalNoise" baseFrequency=".95" numOctaves="2" seed="4" result="n"/><feColorMatrix in="n" values="0 0 0 0 .87 0 0 0 0 .38 0 0 0 0 .02 0 0 0 -7 3.9" result="d"/><feOffset in="SourceAlpha" dx="-9" dy="-11" result="o"/><feComposite in="SourceAlpha" in2="o" operator="out" result="e"/><feGaussianBlur in="e" stdDeviation="5" result="eb"/><feComposite in="d" in2="eb" operator="in" result="g"/><feComposite in="g" in2="SourceAlpha" operator="in" result="g2"/><feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="g2"/></feMerge></filter><filter id="lift" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="3" stdDeviation="2" flood-color="#3b2a75" flood-opacity=".28"/></filter></defs><g class="ml" filter="url(#lift)"><g transform="rotate(-4 46 97)"><text x="16" y="124" fill="#fff" stroke="#fff" stroke-width="21">m</text></g><g transform="rotate(4 130 94)"><text x="100" y="121" fill="#fff" stroke="#fff" stroke-width="21">e</text></g><g transform="rotate(-4 181 98)"><text x="151" y="125" fill="#fff" stroke="#fff" stroke-width="21">l</text></g><g transform="rotate(5 207 95)"><text x="177" y="122" fill="#fff" stroke="#fff" stroke-width="21">o</text></g><g transform="rotate(-4 46 97)"><text x="16" y="124" fill="#1c1b22" stroke="#1c1b22" stroke-width="11">m</text></g><g transform="rotate(4 130 94)"><text x="100" y="121" fill="#1c1b22" stroke="#1c1b22" stroke-width="11">e</text></g><g transform="rotate(-4 181 98)"><text x="151" y="125" fill="#1c1b22" stroke="#1c1b22" stroke-width="11">l</text></g><g transform="rotate(5 207 95)"><text x="177" y="122" fill="#1c1b22" stroke="#1c1b22" stroke-width="11">o</text></g><g transform="rotate(-4 46 97)"><text x="16" y="124" fill="#ffc629" filter="url(#grain)">m</text></g><g transform="rotate(4 130 94)"><text x="100" y="121" fill="#ffc629" filter="url(#grain)">e</text></g><g transform="rotate(-4 181 98)"><text x="151" y="125" fill="#ffc629" filter="url(#grain)">l</text></g><g transform="rotate(5 207 95)"><text x="177" y="122" fill="#ffc629" filter="url(#grain)">o</text></g></g><g class="bt" stroke="#fff" stroke-width="7" filter="url(#lift)" transform="translate(12 3) rotate(-4)"><path fill="#ff4a38" d="M22 4H96a18 18 0 0 1 18 18v6a18 18 0 0 1-18 18H46L30 60 32 46H22A18 18 0 0 1 4 28V22A18 18 0 0 1 22 4z"/><text x="59" y="34" font-size="28">voice</text></g><g class="bt" stroke="#fff" stroke-width="5" filter="url(#lift)" transform="translate(266 98) rotate(10) scale(1.34)"><path fill="#ff4a38" d="M26.0 0.0L18.4 4.9L22.5 13.0L13.4 13.4L13.0 22.5L4.9 18.4L0.0 26.0L-4.9 18.4L-13.0 22.5L-13.4 13.4L-22.5 13.0L-18.4 4.9L-26.0 0.0L-18.4 -4.9L-22.5 -13.0L-13.4 -13.4L-13.0 -22.5L-4.9 -18.4L-0.0 -26.0L4.9 -18.4L13.0 -22.5L13.4 -13.4L22.5 -13.0L18.4 -4.9z"/><text y="5" font-size="15.5">beta</text></g></svg></h1>
   <p class="tag">Send your voice melo.</p>
   <section class="bubble" aria-label="Your voice memo">
     <button class="play" id="play" disabled aria-label="Play"><svg viewBox="0 0 24 24"><path id="icon" d="M7 4l14 8-14 8z"/></svg></button>
@@ -78,7 +78,7 @@ button:focus-visible,label:focus-within{outline:3px solid var(--ink);outline-off
   <p class="msg" id="msg" role="status"></p>
   <section class="grid" id="grid" aria-label="Genres"></section>
   <button class="share" id="share" hidden>Send your melo</button>
-  <footer><p>This is a beta version, still in testing. Interested in Melo? Write to me at <a href="mailto:levan@lepsver.com">levan@lepsver.com</a></p></footer>
+  <footer><a class="how" href="how.html">How it works</a><p>This is a beta version, still in testing. Interested in Melo? Write to me at <a href="mailto:levan@lepsver.com">levan@lepsver.com</a></p></footer>
 </main>
 <script src="samples.js"></script>
 <script src="engine.js"></script>
@@ -94,6 +94,14 @@ const clock = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStar
 
 STICKERS.forEach(([id, name]) => { const b = document.createElement('button'); b.className = 'st'; b.dataset.id = id; b.setAttribute('aria-pressed', 'false'); b.innerHTML = `<img src="${art(id)}" alt="" draggable="false">${name}`; b.onclick = () => rec ? 0 : voice ? pick(id) : say('Record your voice first.', true); $('grid').append(b); });
 
+// the letters of the logo jump to the real sound
+const letters = [...document.querySelectorAll('.ml g')].map((g, i) => [g, g.getAttribute('transform'), i % 4]), calm = matchMedia('(prefers-reduced-motion:reduce)');
+let bounce = 0;
+function jump(d, from = 0, n = d ? d.length : 0) {
+  let s = 0; for (let i = from; i < from + n; i += 4) s += (d[i] || 0) ** 2; const v = d && !calm.matches ? Math.min(1, Math.sqrt(s / (n / 4)) * 5) : 0, t = performance.now() / 1000; bounce = d ? bounce + (v - bounce) * 0.3 : 0;
+  letters.forEach(([g, still, i]) => g.setAttribute('transform', bounce < 0.01 ? still : `translate(0 ${(-Math.max(0, Math.sin(t * 9 + i * 1.5)) * bounce * 16).toFixed(1)}) ${still}`));
+}
+
 const seen = new WeakMap(); // the height of each bar is worked out once per sound
 function draw(data, pos = 0) {
   const c = $('wave'), r = devicePixelRatio || 1, w = c.clientWidth * r, h = c.clientHeight * r; c.width = w; c.height = h;
@@ -103,11 +111,11 @@ function draw(data, pos = 0) {
   peaks.forEach((p, i) => { const bh = Math.max(bw, p / top * h); g.fillStyle = data ? (i / n < pos ? '#ff4a38' : '#1c1b22') : '#d6d1e3'; g.beginPath(); g.roundRect(i * 5 * r, (h - bh) / 2, bw, bh, bw / 2); g.fill(); });
 }
 const icon = on => { $('icon').setAttribute('d', on ? 'M6 5h12v14H6z' : 'M7 4l14 8-14 8z'); $('play').setAttribute('aria-label', on ? 'Stop' : 'Play'); };
-function stop() { if (src) { src.onended = null; try { src.stop(); } catch {} src = null; } icon(false); if (clip) { draw(clip.left); $('time').textContent = clock(clip.left.length / SR); } }
+function stop() { jump(); if (src) { src.onended = null; try { src.stop(); } catch {} src = null; } icon(false); if (clip) { draw(clip.left); $('time').textContent = clock(clip.left.length / SR); } }
 function play() {
   stop(); const a = audio(), b = a.createBuffer(2, clip.left.length, SR); b.copyToChannel(clip.left, 0); b.copyToChannel(clip.right, 1);
   const s = src = a.createBufferSource(); s.buffer = b; s.connect(a.destination); s.onended = stop; s.start(); startedAt = a.currentTime; icon(true);
-  const len = b.duration; (function tick() { if (src !== s) return; const t = a.currentTime - startedAt; draw(clip.left, t / len); $('time').textContent = clock(t); requestAnimationFrame(tick); })();
+  const len = b.duration; (function tick() { if (src !== s) return; const t = a.currentTime - startedAt; draw(clip.left, t / len); jump(clip.left, Math.floor(t * SR), 2048); $('time').textContent = clock(t); requestAnimationFrame(tick); })();
 }
 $('play').onclick = () => rec ? 0 : src ? stop() : play();
 
@@ -141,9 +149,12 @@ $('rec').onclick = async () => {
   let awake = null; navigator.wakeLock?.request('screen').then(w => rec ? awake = w : w.release(), () => {}); // a phone would lock itself during a long message
   const chunks = [], r = rec = new MediaRecorder(stream), t0 = performance.now(); r.ondataavailable = e => chunks.push(e.data);
   const ui = setInterval(() => { const s = (performance.now() - t0) / 1000; $('recText').textContent = 'Stop  ' + clock(s); if (s > MAX - 10) say('Stops in ' + Math.max(1, Math.ceil(MAX - s)) + '…'); if (s >= MAX) stopRec(); }, 200);
+  let ear = null; if (!navigator.audioSession) try { // not on iPhone: a second listener there could disturb the recording
+    ear = new AudioContext(); const an = ear.createAnalyser(), d = new Float32Array(1024); an.fftSize = 1024; ear.createMediaStreamSource(stream).connect(an); (function look() { if (rec !== r) return jump(); an.getFloatTimeDomainData(d); jump(d); requestAnimationFrame(look); })();
+  } catch {}
   $('rec').classList.add('on'); $('recText').textContent = 'Stop  0:00'; say('Listening… up to 1 minute.');
   stopRec = () => { if (r.state !== 'inactive') r.stop(); };
-  r.onstop = async () => { clearInterval(ui); stream.getTracks().forEach(t => t.stop()); session('playback'); rec = null; if (awake) awake.release(); $('rec').classList.remove('on'); $('recText').textContent = 'Record again'; try { setVoice(await decode(await new Blob(chunks, { type: r.mimeType }).arrayBuffer())); } catch { say("That recording didn't work. Try again.", true); } };
+  r.onstop = async () => { clearInterval(ui); stream.getTracks().forEach(t => t.stop()); session('playback'); rec = null; jump(); if (ear) ear.close(); if (awake) awake.release(); $('rec').classList.remove('on'); $('recText').textContent = 'Record again'; try { setVoice(await decode(await new Blob(chunks, { type: r.mimeType }).arrayBuffer())); } catch { say("That recording didn't work. Try again.", true); } };
   r.start();
 };
 $('file').onchange = async e => { const f = e.target.files[0]; if (!f || rec) return; audio(); try { setVoice(await decode(await f.arrayBuffer())); } catch { say("This browser can't open that audio file.", true); } e.target.value = ''; };
