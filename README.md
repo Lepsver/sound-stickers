@@ -1,8 +1,8 @@
-# Sound Stickers
+# Voice Melo (beta)
 
-Record a voice message, tap a sticker, and send it with music.
+Record a voice memo, choose a genre, and send it with music.
 
-Try it: https://lepsver.github.io/sound-stickers/
+Try it: https://voicemelo.com
 
 The voice is mixed in the browser, on the device. It is never uploaded.
 
