@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Sound Stickers</title>
+<meta name="description" content="Record a voice message, tap a sticker, and send it with music.">
+<meta name="theme-color" content="#e4dcfa">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Sound Stickers">
+<meta property="og:description" content="Record a voice message, tap a sticker, and send it with music.">
+<meta property="og:url" content="https://lepsver.github.io/sound-stickers/">
+<meta property="og:image" content="https://lepsver.github.io/sound-stickers/preview.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;600;700;800&display=swap">
+<style>
+:root{color-scheme:light;--bg:#e4dcfa;--ink:#1c1b22;--red:#ff4a38}
+*{box-sizing:border-box;min-width:0}
+html{overflow-x:hidden}
+body{margin:0;overflow-x:clip;min-height:100dvh;background:var(--bg);color:var(--ink);font:500 16px/1.35 Figtree,-apple-system,system-ui,sans-serif;display:flex;justify-content:center}
+main{width:100%;max-width:434px;padding:max(32px,env(safe-area-inset-top)) 22px calc(20px + env(safe-area-inset-bottom));display:flex;flex-direction:column}
+h1{margin:0 0 16px;font-size:32px;line-height:1;font-weight:800;letter-spacing:-.03em}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+button:disabled{cursor:default}
+button:focus-visible,label:focus-within{outline:3px solid var(--ink);outline-offset:3px}
+.bubble{position:relative;background:#fff;border-radius:24px 24px 7px 24px;height:78px;padding:0 18px 0 14px;display:flex;align-items:center;gap:13px}
+.play{flex:none;width:48px;height:48px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;transition:opacity .2s}
+.play:disabled{opacity:.22}
+.play svg{width:21px;height:21px;fill:currentColor}
+.wave{flex:1;height:36px;width:100%;display:block}
+.time{min-width:30px;text-align:right;font-size:14px;font-weight:700;font-variant-numeric:tabular-nums}
+.slap{position:absolute;right:-14px;top:-52px;width:78px;height:78px;transform:rotate(10deg);pointer-events:none}
+.slap.in{animation:slap .3s cubic-bezier(.2,1.6,.5,1)}
+@keyframes slap{from{transform:rotate(-25deg) scale(2.4);opacity:0}}
+.recbtn{width:100%;height:64px;margin-top:16px;border-radius:32px;background:var(--ink);color:#fff;font-size:20px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:12px;font-variant-numeric:tabular-nums}
+.recbtn i{width:17px;height:17px;border-radius:50%;background:var(--red);transition:border-radius .15s}
+.recbtn.on i{border-radius:4px}
+.alt{display:flex;flex-wrap:wrap;justify-content:center;gap:0 26px;margin-top:4px;font-size:15px;font-weight:600}
+.alt button,.alt label{padding:11px 0;font-weight:600;text-decoration:underline;text-decoration-color:#1c1b2255;text-underline-offset:4px;cursor:pointer}
+.alt input{position:absolute;opacity:0;width:1px;height:1px}
+.msg{margin:0 0 6px;min-height:22px;text-align:center;font-size:15px;color:#58526e}
+.msg.err{color:#a3140a;font-weight:700}
+.grid{flex:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-content:center}
+.st{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;display:flex;flex-direction:column;align-items:center;padding:4px 0 12px;border-radius:22px;font-size:14px;font-weight:700;line-height:1.15;transition:background .15s}
+.st img{width:100%;max-width:clamp(86px,calc((100dvh - 545px)/3),116px);aspect-ratio:1;display:block;transition:transform .2s cubic-bezier(.3,1.8,.5,1)}
+.st[aria-pressed=true]{background:#fff}
+.st:active img{transform:scale(.92)}
+@media (hover:hover){.st:hover img{transform:scale(1.1) rotate(-6deg)}}
+.share{position:sticky;bottom:calc(16px + env(safe-area-inset-bottom));z-index:1;height:60px;margin-top:14px;border-radius:30px;background:var(--ink);color:#fff;font-size:18px;font-weight:700;box-shadow:0 0 0 6px var(--bg)}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <h1>Sound Stickers</h1>
+  <section class="bubble" aria-label="Your voice message">
+    <button class="play" id="play" disabled aria-label="Play"><svg viewBox="0 0 24 24"><path id="icon" d="M7 4l14 8-14 8z"/></svg></button>
+    <canvas class="wave" id="wave"></canvas><span class="time" id="time">0:00</span><img class="slap" id="slap" alt="" hidden>
+  </section>
+  <section class="rec">
+    <button class="recbtn" id="rec"><i></i><span id="recText">Record</span></button>
+    <div class="alt"><label>Open an audio file<input type="file" id="file" accept="audio/*,.ogg,.opus,.m4a"></label></div>
+  </section>
+  <p class="msg" id="msg" role="status"></p>
+  <section class="grid" id="grid" aria-label="Stickers"></section>
+  <button class="share" id="share" hidden>Share</button>
+</main>
+<script src="samples.js"></script>
+<script src="engine.js"></script>
+<script>
+const $ = id => document.getElementById(id), MAX = 30, SR = StickerEngine.SR;
+const STICKERS = [['metal','Epic Metal'],['trailer','Movie Trailer'],['news','Breaking News'],['violin','Sad Violin'],['hold','On Hold'],['hiphop','Hip Hop'],['casefilm','Case Film'],['romantic','Romantic Talk'],['party','Party Time']], art = id => `stickers/${id}.webp`;
+let ac, voice = null, clip = null, picked = null, src = null, startedAt = 0, job = 0, rec = null, stopRec = null, cache = {};
+const session = type => { try { if (navigator.audioSession) navigator.audioSession.type = type; } catch {} }; // iPhone: 'playback' is heard even with the mute switch on
+const audio = () => { if (!ac) { session('playback'); ac = new (window.AudioContext || webkitAudioContext)(); } if (ac.state !== 'running') ac.resume(); return ac; };
+const quiet = () => { stop(); if (ac) ac.close(); ac = null; };
+const say = (t, err) => { $('msg').textContent = t; $('msg').classList.toggle('err', !!err); };
+const clock = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+
+STICKERS.forEach(([id, name]) => { const b = document.createElement('button'); b.className = 'st'; b.dataset.id = id; b.setAttribute('aria-pressed', 'false'); b.innerHTML = `<img src="${art(id)}" alt="" draggable="false">${name}`; b.onclick = () => rec ? 0 : voice ? pick(id) : say('Record your voice first.', true); $('grid').append(b); });
+
+function draw(data, pos = 0) {
+  const c = $('wave'), r = devicePixelRatio || 1, w = c.clientWidth * r, h = c.clientHeight * r; c.width = w; c.height = h;
+  const g = c.getContext('2d'), n = Math.floor(c.clientWidth / 5), bw = 3 * r, peaks = [];
+  for (let i = 0; i < n; i++) { let m = 0; if (data) for (let j = Math.floor(i / n * data.length), e = Math.floor((i + 1) / n * data.length); j < e; j += 8) m = Math.max(m, Math.abs(data[j])); peaks.push(m); }
+  const top = Math.max(...peaks, 0.01);
+  peaks.forEach((p, i) => { const bh = Math.max(bw, p / top * h); g.fillStyle = data ? (i / n < pos ? '#ff4a38' : '#1c1b22') : '#d6d1e3'; g.beginPath(); g.roundRect(i * 5 * r, (h - bh) / 2, bw, bh, bw / 2); g.fill(); });
+}
+const icon = on => { $('icon').setAttribute('d', on ? 'M6 5h12v14H6z' : 'M7 4l14 8-14 8z'); $('play').setAttribute('aria-label', on ? 'Stop' : 'Play'); };
+function stop() { if (src) { src.onended = null; try { src.stop(); } catch {} src = null; } icon(false); if (clip) { draw(clip.left); $('time').textContent = clock(clip.left.length / SR); } }
+function play() {
+  stop(); const a = audio(), b = a.createBuffer(2, clip.left.length, SR); b.copyToChannel(clip.left, 0); b.copyToChannel(clip.right, 1);
+  const s = src = a.createBufferSource(); s.buffer = b; s.connect(a.destination); s.onended = stop; s.start(); startedAt = a.currentTime; icon(true);
+  const len = b.duration; (function tick() { if (src !== s) return; const t = a.currentTime - startedAt; draw(clip.left, t / len); $('time').textContent = clock(t); requestAnimationFrame(tick); })();
+}
+$('play').onclick = () => rec ? 0 : src ? stop() : play();
+
+function setVoice(v) {
+  if (!StickerEngine.prepare(v)) { say("I couldn't hear a voice. Try again, a little louder.", true); return; }
+  job++; voice = v; cache = {}; picked = null; clip = { left: v, right: v }; stop();
+  $('slap').hidden = true; $('share').hidden = true; $('play').disabled = false; 
+  document.querySelectorAll('.st').forEach(b => { b.setAttribute('aria-pressed', 'false'); }); say('Now tap a sticker.');
+}
+async function pick(id) {
+  const me = ++job; audio(); stop(); const [, name] = STICKERS.find(s => s[0] === id);
+  document.querySelectorAll('.st').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.id === id)));
+  $('slap').src = art(id); $('slap').hidden = false; $('slap').classList.remove('in'); void $('slap').offsetWidth; $('slap').classList.add('in');
+  $('share').hidden = true; say('Mixing ' + name + '…');
+  try { const c = cache[id] || (cache[id] = await StickerEngine.render(id, voice)); if (me !== job) return; clip = c; picked = id; say(''); $('share').hidden = false; $('share').textContent = 'Share ' + name; play(); c.file = c.file || pack(c, id); }
+  catch (err) { if (me === job) say('That sticker failed. Try another one.', true); console.error(err); }
+}
+
+async function decode(buf) { const b = await new OfflineAudioContext(1, 1, SR).decodeAudioData(buf), n = Math.min(b.length, MAX * SR), v = new Float32Array(n); for (let c = 0; c < b.numberOfChannels; c++) { const d = b.getChannelData(c); for (let i = 0; i < n; i++) v[i] += d[i] / b.numberOfChannels; } return v; }
+$('rec').onclick = async () => {
+  if (rec) return stopRec(); if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) return say('Open this page in Safari or Chrome to record.', true);
+  quiet(); let stream; $('rec').disabled = true; session('play-and-record');
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch { session('playback'); say('Allow the microphone in your browser to record.', true); return; } finally { $('rec').disabled = false; }
+  const chunks = [], r = rec = new MediaRecorder(stream), t0 = performance.now(); r.ondataavailable = e => chunks.push(e.data);
+  const ui = setInterval(() => { const s = (performance.now() - t0) / 1000; $('recText').textContent = 'Stop  ' + clock(s); if (s >= MAX) stopRec(); }, 200);
+  $('rec').classList.add('on'); $('recText').textContent = 'Stop  0:00'; say('Listening… up to 30 seconds.');
+  stopRec = () => { if (r.state !== 'inactive') r.stop(); };
+  r.onstop = async () => { clearInterval(ui); stream.getTracks().forEach(t => t.stop()); session('playback'); rec = null; $('rec').classList.remove('on'); $('recText').textContent = 'Record again'; try { setVoice(await decode(await new Blob(chunks, { type: r.mimeType }).arrayBuffer())); } catch { say("That recording didn't work. Try again.", true); } };
+  r.start();
+};
+$('file').onchange = async e => { const f = e.target.files[0]; if (!f || rec) return; audio(); try { setVoice(await decode(await f.arrayBuffer())); } catch { say("This browser can't open that audio file.", true); } e.target.value = ''; };
+
+// an .m4a file: the format that phones and chat apps accept. Wraps the raw AAC frames in the few boxes a player needs.
+function m4a(frames) {
+  const u16 = n => [n >> 8 & 255, n & 255], u32 = n => [n >>> 24, n >>> 16 & 255, n >>> 8 & 255, n & 255], str = s => [...s].map(c => c.charCodeAt(0)), zero = n => Array(n).fill(0);
+  const box = (type, ...parts) => { const d = parts.flat(); return [...u32(d.length + 8), ...str(type), ...d]; }, full = (type, flags, ...parts) => box(type, u32(flags), ...parts);
+  const n = frames.length, dur = u32(n * 1024), bytes = frames.reduce((s, f) => s + f.length, 0), bits = u32(Math.round(bytes * 8 * SR / (n * 1024)));
+  // 0x12 0x10 below means: AAC-LC, 44.1 kHz, stereo
+  const matrix = [65536, 0, 0, 0, 65536, 0, 0, 0, 1073741824].flatMap(u32), ftyp = box('ftyp', str('M4A '), u32(0), str('M4A mp42isom'));
+  const esds = full('esds', 0, [3, 25], u16(0), [0, 4, 17, 0x40, 0x15, 0, 0, 0], bits, bits, [5, 2, 0x12, 0x10, 6, 1, 2]);
+  const moov = at => box('moov', full('mvhd', 0, zero(8), u32(SR), dur, u32(65536), u16(256), zero(10), matrix, zero(24), u32(2)),
+    box('trak', full('tkhd', 7, zero(8), u32(1), zero(4), dur, zero(12), u16(256), zero(2), matrix, zero(8)),
+      box('mdia', full('mdhd', 0, zero(8), u32(SR), dur, u16(0x55c4), zero(2)), full('hdlr', 0, zero(4), str('soun'), zero(12), str('Sound'), [0]),
+        box('minf', full('smhd', 0, zero(4)), box('dinf', full('dref', 0, u32(1), full('url ', 1))),
+          box('stbl', full('stsd', 0, u32(1), box('mp4a', zero(6), u16(1), zero(8), u16(2), u16(16), zero(4), u16(SR), zero(2), esds)), full('stts', 0, u32(1), u32(n), u32(1024)), full('stsc', 0, u32(1), u32(1), u32(n), u32(1)), full('stsz', 0, zero(4), u32(n), frames.flatMap(f => u32(f.length))), full('stco', 0, u32(1), u32(at)))))));
+  return new Blob([new Uint8Array([...ftyp, ...moov(ftyp.length + moov(0).length + 8), ...u32(bytes + 8), ...str('mdat')]), ...frames], { type: 'audio/x-m4a' });
+}
+// AAC when the browser can make it (small, plays in chat apps), otherwise WAV
+async function encode({ left, right }) {
+  const cfg = { codec: 'mp4a.40.2', sampleRate: SR, numberOfChannels: 2, bitrate: 128000 };
+  if (window.AudioEncoder && (await AudioEncoder.isConfigSupported(cfg).catch(() => ({}))).supported) try {
+    const frames = []; let bad; const enc = new AudioEncoder({ output: c => { const u = new Uint8Array(c.byteLength); c.copyTo(u); frames.push(u); }, error: e => bad = e }); enc.configure(cfg);
+    for (let i = 0; i < left.length; i += 4096) { const n = Math.min(4096, left.length - i), d = new Float32Array(n * 2); d.set(left.subarray(i, i + n), 0); d.set(right.subarray(i, i + n), n); const a = new AudioData({ format: 'f32-planar', sampleRate: SR, numberOfFrames: n, numberOfChannels: 2, timestamp: Math.round(i / SR * 1e6), data: d }); enc.encode(a); a.close(); }
+    await enc.flush(); enc.close(); if (!bad && frames.length) return m4a(frames);
+  } catch {}
+  const n = left.length, v = new DataView(new ArrayBuffer(44 + n * 4)), s = (o, t) => [...t].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+  s(0, 'RIFF'); v.setUint32(4, 36 + n * 4, true); s(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 2, true); v.setUint32(24, SR, true); v.setUint32(28, SR * 4, true); v.setUint16(32, 4, true); v.setUint16(34, 16, true); s(36, 'data'); v.setUint32(40, n * 4, true);
+  for (let i = 0; i < n; i++) { v.setInt16(44 + i * 4, left[i] * 32767, true); v.setInt16(46 + i * 4, right[i] * 32767, true); } return new Blob([v], { type: 'audio/wav' });
+}
+const pack = async (c, id) => { const b = await encode(c); return new File([b], id + '-sticker.' + (b.type === 'audio/wav' ? 'wav' : 'm4a'), { type: b.type }); };
+$('share').onclick = async () => {
+  const f = await (clip.file = clip.file || pack(clip, picked));
+  if (navigator.canShare?.({ files: [f] })) try { return await navigator.share({ files: [f] }); } catch (e) { if (e.name === 'AbortError') return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1e4); say('Saved to Downloads. Send it from there.');
+};
+say('Record your voice, then tap a sticker.'); draw(); addEventListener('resize', () => draw(clip?.left));
+</script>
+</body>
+</html>

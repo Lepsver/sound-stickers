@@ -1,0 +1,13 @@
+# Only the files listed here are published. Everything else stays on this computer.
+/*
+!/.gitignore
+!/.nojekyll
+!/README.md
+!/index.html
+!/engine.js
+!/samples.js
+!/icon.png
+!/preview.jpg
+!/stickers/
+/stickers/*
+!/stickers/*.webp
