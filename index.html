@@ -73,7 +73,7 @@ button:focus-visible,label:focus-within{outline:3px solid var(--ink);outline-off
 <script src="samples.js"></script>
 <script src="engine.js"></script>
 <script>
-const $ = id => document.getElementById(id), MAX = 30, SR = StickerEngine.SR;
+const $ = id => document.getElementById(id), MAX = 60, SR = StickerEngine.SR;
 const STICKERS = [['metal','Epic Metal'],['trailer','Movie Trailer'],['news','Breaking News'],['violin','Sad Violin'],['hold','On Hold'],['hiphop','Hip Hop'],['casefilm','Case Film'],['romantic','Romantic Talk'],['party','Party Time']], art = id => `stickers/${id}.webp`;
 let ac, voice = null, clip = null, picked = null, src = null, startedAt = 0, job = 0, rec = null, stopRec = null, cache = {};
 const session = type => { try { if (navigator.audioSession) navigator.audioSession.type = type; } catch {} }; // iPhone: 'playback' is heard even with the mute switch on
@@ -84,10 +84,11 @@ const clock = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStar
 
 STICKERS.forEach(([id, name]) => { const b = document.createElement('button'); b.className = 'st'; b.dataset.id = id; b.setAttribute('aria-pressed', 'false'); b.innerHTML = `<img src="${art(id)}" alt="" draggable="false">${name}`; b.onclick = () => rec ? 0 : voice ? pick(id) : say('Record your voice first.', true); $('grid').append(b); });
 
+const seen = new WeakMap(); // the height of each bar is worked out once per sound
 function draw(data, pos = 0) {
   const c = $('wave'), r = devicePixelRatio || 1, w = c.clientWidth * r, h = c.clientHeight * r; c.width = w; c.height = h;
-  const g = c.getContext('2d'), n = Math.floor(c.clientWidth / 5), bw = 3 * r, peaks = [];
-  for (let i = 0; i < n; i++) { let m = 0; if (data) for (let j = Math.floor(i / n * data.length), e = Math.floor((i + 1) / n * data.length); j < e; j += 8) m = Math.max(m, Math.abs(data[j])); peaks.push(m); }
+  const g = c.getContext('2d'), n = Math.floor(c.clientWidth / 5), bw = 3 * r; let peaks = data && seen.get(data);
+  if (!peaks || peaks.length !== n) { peaks = []; for (let i = 0; i < n; i++) { let m = 0; if (data) for (let j = Math.floor(i / n * data.length), e = Math.floor((i + 1) / n * data.length); j < e; j += 8) m = Math.max(m, Math.abs(data[j])); peaks.push(m); } if (data) seen.set(data, peaks); }
   const top = Math.max(...peaks, 0.01);
   peaks.forEach((p, i) => { const bh = Math.max(bw, p / top * h); g.fillStyle = data ? (i / n < pos ? '#ff4a38' : '#1c1b22') : '#d6d1e3'; g.beginPath(); g.roundRect(i * 5 * r, (h - bh) / 2, bw, bh, bw / 2); g.fill(); });
 }
@@ -104,27 +105,35 @@ function setVoice(v) {
   if (!StickerEngine.prepare(v)) { say("I couldn't hear a voice. Try again, a little louder.", true); return; }
   job++; voice = v; cache = {}; picked = null; clip = { left: v, right: v }; stop();
   $('slap').hidden = true; $('share').hidden = true; $('play').disabled = false; 
-  document.querySelectorAll('.st').forEach(b => { b.setAttribute('aria-pressed', 'false'); }); say('Now tap a sticker.');
+  document.querySelectorAll('.st').forEach(b => { b.setAttribute('aria-pressed', 'false'); }); say(tooLong ? 'Using the first minute. Now tap a sticker.' : 'Now tap a sticker.');
 }
 async function pick(id) {
   const me = ++job; audio(); stop(); const [, name] = STICKERS.find(s => s[0] === id);
   document.querySelectorAll('.st').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.id === id)));
   $('slap').src = art(id); $('slap').hidden = false; $('slap').classList.remove('in'); void $('slap').offsetWidth; $('slap').classList.add('in');
   $('share').hidden = true; say('Mixing ' + name + '…');
-  try { const c = cache[id] || (cache[id] = await StickerEngine.render(id, voice)); if (me !== job) return; clip = c; picked = id; say(''); $('share').hidden = false; $('share').textContent = 'Share ' + name; play(); c.file = c.file || pack(c, id); }
-  catch (err) { if (me === job) say('That sticker failed. Try another one.', true); console.error(err); }
+  const mine = cache, progress = p => { if (me !== job) return false; if (p > 0.05) say('Mixing ' + name + '… ' + Math.round(p * 100) + '%'); }; // tapping another sticker stops this one
+  try {
+    if (mine[id] && !mine[id].left) mine[id] = { ...await unpack(await mine[id].file), file: mine[id].file }; if (me !== job) return;
+    const c = mine[id] || (mine[id] = await StickerEngine.render(id, voice, undefined, progress)); if (me !== job) return;
+    for (const k in mine) if (k !== id) mine[k].file ? mine[k] = { file: mine[k].file } : delete mine[k]; // a phone can't hold nine long songs unpacked
+    clip = c; picked = id; say(''); $('share').hidden = false; $('share').textContent = 'Share ' + name; play(); c.file = c.file || pack(c, id); }
+  catch (err) { if (me === job) { say('That sticker failed. Try another one.', true); console.error(err); } }
 }
 
-async function decode(buf) { const b = await new OfflineAudioContext(1, 1, SR).decodeAudioData(buf), n = Math.min(b.length, MAX * SR), v = new Float32Array(n); for (let c = 0; c < b.numberOfChannels; c++) { const d = b.getChannelData(c); for (let i = 0; i < n; i++) v[i] += d[i] / b.numberOfChannels; } return v; }
+const unpack = async f => { const b = await new OfflineAudioContext(2, 1, SR).decodeAudioData(await f.arrayBuffer()); return { left: b.getChannelData(0), right: b.getChannelData(b.numberOfChannels - 1) }; };
+let tooLong = false;
+async function decode(buf) { const b = await new OfflineAudioContext(1, 1, SR).decodeAudioData(buf), n = Math.min(b.length, MAX * SR), v = new Float32Array(n); tooLong = b.length > (MAX + 1) * SR; for (let c = 0; c < b.numberOfChannels; c++) { const d = b.getChannelData(c); for (let i = 0; i < n; i++) v[i] += d[i] / b.numberOfChannels; } return v; }
 $('rec').onclick = async () => {
   if (rec) return stopRec(); if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) return say('Open this page in Safari or Chrome to record.', true);
   quiet(); let stream; $('rec').disabled = true; session('play-and-record');
   try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch { session('playback'); say('Allow the microphone in your browser to record.', true); return; } finally { $('rec').disabled = false; }
+  let awake = null; navigator.wakeLock?.request('screen').then(w => rec ? awake = w : w.release(), () => {}); // a phone would lock itself during a long message
   const chunks = [], r = rec = new MediaRecorder(stream), t0 = performance.now(); r.ondataavailable = e => chunks.push(e.data);
-  const ui = setInterval(() => { const s = (performance.now() - t0) / 1000; $('recText').textContent = 'Stop  ' + clock(s); if (s >= MAX) stopRec(); }, 200);
-  $('rec').classList.add('on'); $('recText').textContent = 'Stop  0:00'; say('Listening… up to 30 seconds.');
+  const ui = setInterval(() => { const s = (performance.now() - t0) / 1000; $('recText').textContent = 'Stop  ' + clock(s); if (s > MAX - 10) say('Stops in ' + Math.max(1, Math.ceil(MAX - s)) + '…'); if (s >= MAX) stopRec(); }, 200);
+  $('rec').classList.add('on'); $('recText').textContent = 'Stop  0:00'; say('Listening… up to 1 minute.');
   stopRec = () => { if (r.state !== 'inactive') r.stop(); };
-  r.onstop = async () => { clearInterval(ui); stream.getTracks().forEach(t => t.stop()); session('playback'); rec = null; $('rec').classList.remove('on'); $('recText').textContent = 'Record again'; try { setVoice(await decode(await new Blob(chunks, { type: r.mimeType }).arrayBuffer())); } catch { say("That recording didn't work. Try again.", true); } };
+  r.onstop = async () => { clearInterval(ui); stream.getTracks().forEach(t => t.stop()); session('playback'); rec = null; if (awake) awake.release(); $('rec').classList.remove('on'); $('recText').textContent = 'Record again'; try { setVoice(await decode(await new Blob(chunks, { type: r.mimeType }).arrayBuffer())); } catch { say("That recording didn't work. Try again.", true); } };
   r.start();
 };
 $('file').onchange = async e => { const f = e.target.files[0]; if (!f || rec) return; audio(); try { setVoice(await decode(await f.arrayBuffer())); } catch { say("This browser can't open that audio file.", true); } e.target.value = ''; };
