@@ -87,8 +87,8 @@ button:focus-visible,label:focus-within{outline:3px solid var(--ink);outline-off
   <div class="bar" id="bar" hidden><button class="share" id="share">Send your melo</button><button class="save" id="save" aria-label="Download" aria-describedby="tip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10.500l5 5 5-5M5 20h14"/></svg>Download<span class="tip" id="tip" role="tooltip">Download this Melo and send it directly through Messenger.</span></button></div>
   <footer><a class="how" href="how.html">How it works</a><p>This is a beta version, still in testing. Interested in Melo? Write to me at <a href="mailto:levan@lepsver.com">levan@lepsver.com</a></p><p class="best">Melo works best with Facebook Messenger right now.</p></footer>
 </main>
-<script src="samples.js"></script>
-<script src="engine.js"></script>
+<script src="samples.js?v=0dde8d26"></script>
+<script src="engine.js?v=a8b338dc"></script>
 <script>
 const $ = id => document.getElementById(id), MAX = 60, SR = StickerEngine.SR;
 const STICKERS = [['newyear','Happy New Year'],['birthday','Happy Birthday'],['invite',"You're Invited"],['morning','Good Morning'],['night','Good Night'],['thanks','Thank You'],['sorry','So Sorry'],['congrats','Congrats!'],['late','Running Late'],['gossip','Juicy Gossip'],['luck','You Got This'],['joke','Just Kidding'],['metal','Epic Metal'],['trailer','Movie Trailer'],['news','Breaking News'],['violin','Sad Violin'],['hold','On Hold'],['hiphop','Hip Hop'],['casefilm','Case Film'],['romantic','Romantic Talk'],['party','Party Time'],['royal','Hear Ye!'],['warning','Warning'],['asmr','Cozy ASMR']], art = id => `stickers/${id}.webp`;
