@@ -266,7 +266,7 @@ function studio(dur, P, solo, from = 0, to = dur, Mixer = OfflineAudioContext) {
   return S;
 }
 
-/* ---------- the nine stickers: plan() sets timing, play() writes the scene ---------- */
+/* ---------- the stickers: plan() sets timing, play() writes the scene ---------- */
 const SCENES = {
   metal: { // symphonic metal: organ and choir carry the voice, the band answers in the pause and at the end
     plan(P) {
@@ -471,6 +471,78 @@ const SCENES = {
       groove(out, end, S.hit, 0.9, true); S.any('cr', 2, out, 0.26, S.hit); stab(out, 1.2); S.cheer(out + 0.2, dur - out - 0.5, 1.1);
       const mel = [[0, 80], [0.75, 80], [1.5, 82], [2, 84], [3, 80], [3.5, 77], [4, 80], [4.75, 80], [5.5, 82], [6, 87], [7, 84], [7.5, 82]]; mel.forEach(([x, m], i) => { const d = ((mel[i + 1] || [8])[0] - x) * b * 0.92; S.strings(out + x * b, [m, m - 12], d, 0.045, S.hit, 5200); });
       stab(end, 1.5); [44, 56, 60, 63, 68, 80].forEach(m => S.piano(end, m, 1.6, 0.17, S.hit)); S.any('hk', 3, end, 0.8, S.hit); S.any('hs', 3, end, 0.5, S.hit, { rev: 0.4 }); S.any('cr', 2, end, 0.32, S.hit); S.horn(end + 0.35, 0.8, 0.16);
+    },
+  },
+  royal: { // the king is coming: trumpets announce the speaker, then a medieval court plays under the voice
+    plan(P) { const e = 0.238, bar = 6 * e, v0 = 2 * bar, out = v0 + Math.ceil((P.dur + 0.1) / bar) * bar; return { e, bar, v0, out, dur: out + 8 * e + 3.6, duck: 0.38 }; },
+    play(S, P, L) {
+      const { e, bar, v0, out } = L, b = 2 * e; let wave;
+      const trumpet = (t, m, d, g, p = 0) => S.at(t, () => { // brass gets brighter when it is blown harder; the lips slide up into each note
+        wave = wave || S.ctx.createPeriodicWave(new Float32Array(15), Float32Array.from([0, 1, 1.15, 1.2, 1, 0.8, 0.62, 0.45, 0.34, 0.24, 0.17, 0.12, 0.08, 0.05, 0.03]));
+        const o1 = S.G(1, S.pan(p, S.hit)), a = S.G(0, S.F('peaking', 1250, 1, S.F('peaking', 2700, 1.2, S.F('highpass', 180, 0.7, o1), 4), 4)), f = S.F('lowpass', 600, 0.6, a); o1.connect(S.G(0.4, S.hall));
+        S.env(a.gain, t, [[0, 0], [0.02, g], [0.07, g * 0.72], [Math.max(0.08, d * 0.82), g * 0.82], [d, 0]]); S.env(f.frequency, t, [[0, 500], [0.03, 6800], [0.1, 3800], [d, 2300]]);
+        for (const x of [-6, 5]) { const o = S.ctx.createOscillator(); o.setPeriodicWave(wave); o.frequency.value = hz(m); o.connect(f); o.start(t); o.stop(t + d + 0.02); S.env(o.detune, t, [[0, x - 55], [0.045, x + 4], [0.1, x]]); if (d > 0.5) { const v = S.G(0, o.detune); S.env(v.gain, t, [[0, 0], [0.25, 0], [d * 0.8, 10]]); S.osc('sine', 5.4, t, d, v); } }
+        const c = S.G(0, S.F('bandpass', 2400, 1, o1)); S.env(c.gain, t, [[0, g * 0.5], [0.03, 0.001, 1]]); S.noise(t, 0.04, c);
+      });
+      const drum = (t, g) => S.any('ms', 3, t, g, S.hit, { rate: 0.74, rev: 0.3 });
+      const fanfare = (t, big) => { // pam, pa-pa-pa pam, pa-pam!
+        const hold = big ? 3.4 : 1.75; [[0, 69, 62, 0.85], [1, 69, 62, 0.28], [1.33, 69, 62, 0.28], [1.67, 69, 62, 0.28], [2, 74, 66, 0.6], [2.67, 69, 66, 0.28], [3, 78, 69, 0.9], [4, 81, 74, hold]].forEach(([x, hi, lo, d]) => { trumpet(t + x * b, hi, d * b, 0.24, -0.35); trumpet(t + x * b + 0.008, lo, d * b, 0.19, 0.35); if (x >= 3) trumpet(t + x * b + 0.012, x > 3 ? 78 : 66, d * b, 0.13, 0); });
+        for (const x of [0, 1, 1.33, 1.67, 2, 2.67]) drum(t + x * b, x % 1 ? 0.2 : 0.32); for (let k = 0; k < 8; k++) drum(t + (3 + k / 8) * b, 0.09 + k * 0.03); drum(t + 4 * b, 0.42); // rope drum with a roll
+        for (const x of [0, 2, 3, 4]) S.timp(t + x * b, x === 3 ? 45 : 38, x === 4 ? 0.55 : 0.32); S.brass(t + 4 * b, [38, 50, 57], hold * b, 0.045, S.hit, 1800); S.crash(t + 4 * b, big ? 0.16 : 0.09, 2);
+      };
+      fanfare(0.03, false);
+      // the court: a drone, a lute, a recorder, a small drum and a jingle, in an old dance rhythm of six
+      const D = [38, [62, 66, 69, 74]], C = [36, [60, 64, 67, 72]], Gm = [43, [59, 62, 67, 71]], form = [D, D, C, D, D, Gm, C, D];
+      const tune = [[[0, 81, 2], [2, 79, 1], [3, 78, 2], [5, 76, 1]], [[0, 74, 2], [2, 76, 1], [3, 78, 3]], [[0, 79, 2], [2, 76, 1], [3, 72, 2], [5, 76, 1]], [[0, 74, 5]], [[0, 78, 2], [2, 79, 1], [3, 81, 2], [5, 78, 1]], [[0, 79, 2], [2, 78, 1], [3, 74, 3]], [[0, 76, 1], [1, 74, 1], [2, 72, 1], [3, 76, 2], [5, 72, 1]], [[0, 74, 5]]];
+      const recorder = (t, m, d) => S.at(t, () => { const a = S.G(0, S.pan(0.3, S.duck)); S.env(a.gain, t, [[0, 0], [0.035, 0.085], [d * 0.8, 0.07], [d, 0]]); a.connect(S.G(0.4, S.hallUnder)); const o = S.osc('sine', hz(m), t, d, a); S.env(o.detune, t, [[0, -30], [0.05, 0]]); S.osc('sine', hz(m) * 3, t, d, S.G(0.09, a)); S.osc('sine', hz(m) * 2, t, d, S.G(0.1, a)); S.osc('sine', 5, t, d, S.G(7, o.detune)); S.noise(t, d, S.F('bandpass', hz(m) * 2, 2, S.G(0.08, a))); });
+      const lute = S.G(1, S.duck); lute.connect(S.G(0.2, S.hallUnder));
+      for (let t = v0, i = 0; t < out - 0.05; t += bar, i++) {
+        const [r, c] = form[i % 8]; S.cello(t, r, bar + 0.35, 0.045); S.cello(t, 45, bar + 0.35, 0.035); S.organ(t, [50, 57], bar + 0.05, 0.016);
+        S.pluck(t, r + 12, 1.1, 0.5, lute, -0.1); [0, 2, 3, 1, 2, 3].forEach((k, x) => S.pluck(t + x * e, c[k], 0.55, x % 3 ? 0.3 : 0.42, lute, -0.35));
+        for (const [x, m, d] of tune[i % 8]) recorder(t + x * e, m, d * e * 0.94);
+        S.taiko(t, 0.2, S.duck); S.taiko(t + 3 * e, 0.12, S.duck); S.taiko(t + 5 * e, 0.08, S.duck); for (const x of [0, 2, 3, 5]) S.any('hh', 3, t + x * e, x % 3 ? 0.1 : 0.17, S.pan(0.45, S.duck), { rate: 1.25 });
+      }
+      let last = -9; for (let i = 1; i < P.segs.length; i++) { const a = v0 + P.segs[i - 1][1], z = v0 + P.segs[i][0], at = v0 + Math.ceil((a + 0.05 - v0) / e) * e; if (z - at > 3 * e && at - last > 6) { trumpet(at, 69, e * 0.85, 0.08, -0.35); trumpet(at + e, 74, e * 1.7, 0.09, -0.35); trumpet(at + e, 66, e * 1.7, 0.07, 0.35); last = at; } } // a short salute in a long pause
+      S.say(v0, 0, P.dur, { rev: 0.13, to: S.F('peaking', 2800, 0.8, S.vox, 2) }); // speaking in a big stone hall
+      fanfare(out, true); const end = out + 4 * b; S.organ(end, [38, 50, 57, 62, 66, 69], 2.2, 0.03, S.hit); for (const [x, m] of [[0, 62], [0.55, 57], [1.1, 62]]) S.bell(end + x, m, 2.4, 0.2);
+    },
+  },
+  warning: { // a computer alert (our own sound), then the message, almost alone
+    plan: P => { const v0 = 1.75, out = v0 + P.dur + 0.4; return { v0, out, dur: out + 2.1, duck: 0.6 }; },
+    play(S, P, L) {
+      const tone = (t, m, d, g) => S.at(t, () => { const a = S.G(0, S.hit); S.env(a.gain, t, [[0, 0], [0.004, g], [d, 0.001, 1]]); a.connect(S.G(0.12, S.hall)); const c = S.osc('sine', hz(m), t, d, a), k = S.G(0, c.frequency); S.env(k.gain, t, [[0, hz(m) * 1.6], [0.14, hz(m) * 0.08, 1]]); S.osc('sine', hz(m) * 2, t, d, k); S.osc('triangle', hz(m), t, d, S.G(0.25, a)); });
+      const alert = (t, g = 1) => { tone(t, 76, 0.22, 0.2 * g); tone(t, 71, 0.22, 0.16 * g); for (const [m, q] of [[72, 0.2], [67, 0.17], [60, 0.2], [48, 0.16]]) tone(t + 0.13, m, 1.1, q * g); };
+      alert(0.03); alert(0.8);
+      const pad = [[36, 43, 60, 63, 67], [32, 39, 60, 63, 68], [29, 41, 60, 63, 68], [31, 43, 59, 62, 67]]; for (let t = 1.2, i = 0; t < L.out + 0.3; t += 3.9, i++) S.strings(t, pad[i % 4], Math.min(4.5, L.out + 1.6 - t), 0.016, S.duck, 620);
+      S.say(L.v0, 0, P.dur, { to: S.F('peaking', 3000, 0.8, S.vox, 2.5) });
+      alert(L.out, 0.9);
+    },
+  },
+  asmr: { // an old record, rain on the window, and a voice very close to the ear
+    plan(P) { const b = 60 / 64, v0 = 3.3, out = v0 + Math.ceil((P.dur + 0.2) / (2 * b)) * 2 * b; return { b, v0, out, dur: out + 5.4, duck: 0.36 }; },
+    play(S, P, L) {
+      const { b, v0, out, dur } = L, R = rng(1977), warm = S.F('lowpass', 1250, 0.6, S.duck), box = S.G(1, S.F('lowpass', 3000, 0.5, S.duck)); box.connect(S.G(0.35, S.hallUnder));
+      const tap = (t, k, g, p) => S.at(t, () => { const o = S.pan(p, S.hit), a = S.G(0, o), f = 340 + 60 * (k % 3), c = S.G(0, S.F('bandpass', 1500 + 260 * (k % 4), 2.5, o)); S.env(a.gain, t, [[0, 0], [0.002, g], [0.07, 0.001, 1]]); S.osc('sine', f, t, 0.08, a); S.osc('sine', f * 2.7, t, 0.08, S.G(0.4, a)); S.env(c.gain, t, [[0, g * 1.6], [0.018, 0.001, 1]]); S.noise(t, 0.03, c); }); // fingertips on wood
+      const brush = (t, d, g, p) => S.at(t, () => { const f = S.F('bandpass', 2600, 0.7, S.pan(p, S.hit)), a = S.G(0, f); S.env(a.gain, t, [[0, 0], [d * 0.45, g], [d, 0]]); S.env(f.frequency, t, [[0, 1900], [d * 0.5, 4200], [d, 2300]]); S.noise(t, d, a); }); // a soft brush over the microphone
+      // the record: needle down, dust, and one worn spot that comes round every 1.8 seconds
+      { const a = S.G(0, S.F('lowpass', 380, 0.8, S.hit)); S.env(a.gain, 0.03, [[0, 0], [0.004, 0.7], [0.1, 0.001, 1]]); S.noise(0.03, 0.11, a); }
+      const dust = S.G(0, S.hit); S.env(dust.gain, 0, [[0, 0], [0.06, 0], [0.12, 1], [dur - 0.9, 1], [dur - 0.5, 0]]); S.crackle(dur, 2.8, dust); S.noise(0, dur, S.F('lowpass', 75, 0.7, S.G(0.12, dust)));
+      for (let t = 0.7; t < dur - 1; t += 1.8) for (const x of [0, 0.045]) S.at(t + x, () => { const a = S.G(0, S.F('bandpass', 1900, 0.8, S.pan(-0.15, S.hit))); S.env(a.gain, t + x, [[0, x ? 0.22 : 0.38], [0.006, 0.001, 1]]); S.noise(t + x, 0.01, a); });
+      { const a = S.G(0, S.hit); S.env(a.gain, 0, [[0, 0], [0.3, 0], [2, 1], [dur - 2, 1], [dur - 0.2, 0]]); S.grains(0, 19, () => 75, q => ({ amp: 0.03 + 0.16 * q() ** 3, f: 1500 + 4500 * q(), ms: 0.4 + 1.3 * q() }), 0.26, a, 'rain'); S.noise(0, dur, S.F('bandpass', 700, 0.35, S.G(0.018, a))); }
+      // signature: taps that walk from ear to ear, one brush stroke
+      [0.75, 1, 1.25, 1.5].forEach((t, i) => tap(t, i, 0.6, i * 0.6 - 0.9)); brush(1.75, 0.9, 0.3, -0.6); brush(2.45, 0.85, 0.26, 0.6);
+      // slow, soft keys and a music box far away
+      const ch = [[41, [57, 60, 64, 67]], [40, [55, 59, 62, 67]], [38, [53, 57, 60, 64]], [36, [52, 55, 59, 64]]], hum = (t, m, d) => S.at(t, () => { const a = S.G(0, S.duck); S.env(a.gain, t, [[0, 0], [0.12, 0.12], [d * 0.7, 0.09], [d, 0]]); S.osc('sine', hz(m), t, d, a); });
+      const chord = (t, [r, c], d) => { c.forEach((m, k) => S.epiano(t + k * 0.05, m, Math.min(d, 4.3), 0.15, warm)); S.strings(t, [c[0], c[2]], Math.min(d + 0.3, 4.4), 0.016, S.duck, 800); hum(t, r, d); };
+      chord(1.6, ch[3], 1.8);
+      for (let t = v0, i = 0; t < out - 0.05; t += 4 * b, i++) {
+        const d = Math.min(4 * b, out - t), on = (x, f) => { if (x * b < d - 0.1) f(t + x * b); }; chord(t, ch[i % 4], d); on(2, at => ch[i % 4][1].slice(1).forEach((m, k) => S.epiano(at + k * 0.05, m, 1.8, 0.07, warm)));
+        [[1.5, 3], [2.5, 1], [3.25, 2]].forEach(([x, k]) => on(x, at => S.mallet(at, ch[i % 4][1][k] + 24, 0.055, box, 0.4)));
+        const side = i % 2 ? 0.75 : -0.75, n = 2 + Math.floor(R() * 3), s = 0.4 + R(); for (let k = 0; k < n; k++) on(s + k * 0.22, at => tap(at, k + i, 0.17, side)); on(2.6, at => brush(at, 1, 0.09, -side));
+      }
+      const ear = S.ctx.createStereoPanner(); ear.connect(S.vox); S.osc('sine', 0.24, 0, dur, S.G(0.22, ear.pan)); // the speaker leans gently from one ear to the other
+      S.say(v0, 0, P.dur, { gain: 1.1, to: S.F('lowshelf', 190, 0.7, S.F('highshelf', 6500, 0.7, ear, 4), 4) });
+      chord(out, ch[0], 1.6); chord(out + 1.7, ch[3], 3); S.mallet(out + 2.1, 88, 0.07, box, 0.4); S.mallet(out + 2.6, 91, 0.06, box, 0.4); [0, 0.24, 0.48].forEach((x, i) => tap(out + 0.7 + x, i, 0.32, 0.8 - i * 0.8)); brush(out + 2.9, 1.1, 0.2, 0);
     },
   },
 };
