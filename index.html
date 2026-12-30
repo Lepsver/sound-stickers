@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Voice Melo</title>
-<meta name="description" content="Record a voice memo, choose a genre, and send it with music.">
+<meta name="description" content="Record a voice memo, choose a melo, and send it with music.">
 <meta name="theme-color" content="#e4dcfa">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Voice Melo">
-<meta property="og:description" content="Record a voice memo, choose a genre, and send it with music.">
+<meta property="og:description" content="Record a voice memo, choose a melo, and send it with music.">
 <meta property="og:url" content="https://voicemelo.com/">
 <meta property="og:image" content="https://voicemelo.com/preview.jpg">
 <meta property="og:image:width" content="1200">
@@ -83,7 +83,7 @@ button:focus-visible,label:focus-within{outline:3px solid var(--ink);outline-off
     <div class="alt"><label>Upload a voice memo<input type="file" id="file" accept="audio/*,.ogg,.opus,.m4a"></label></div>
   </section>
   <p class="msg" id="msg" role="status"></p>
-  <section class="grid" id="grid" aria-label="Genres"></section>
+  <section class="grid" id="grid" aria-label="Melos"></section>
   <div class="bar" id="bar" hidden><button class="share" id="share">Send your melo</button><button class="save" id="save" aria-label="Download" aria-describedby="tip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10.500l5 5 5-5M5 20h14"/></svg>Download<span class="tip" id="tip" role="tooltip">Download this Melo and send it directly through Messenger.</span></button></div>
   <footer><a class="how" href="how.html">How it works</a><p>This is a beta version, still in testing. Interested in Melo? Write to me at <a href="mailto:levan@lepsver.com">levan@lepsver.com</a></p><p class="best">Melo works best with Facebook Messenger right now.</p></footer>
 </main>
@@ -91,7 +91,7 @@ button:focus-visible,label:focus-within{outline:3px solid var(--ink);outline-off
 <script src="engine.js"></script>
 <script>
 const $ = id => document.getElementById(id), MAX = 60, SR = StickerEngine.SR;
-const STICKERS = [['metal','Epic Metal'],['trailer','Movie Trailer'],['news','Breaking News'],['violin','Sad Violin'],['hold','On Hold'],['hiphop','Hip Hop'],['casefilm','Case Film'],['romantic','Romantic Talk'],['party','Party Time'],['royal','Hear Ye!'],['warning','Warning'],['asmr','Cozy ASMR']], art = id => `stickers/${id}.webp`;
+const STICKERS = [['birthday','Happy Birthday'],['invite',"You're Invited"],['morning','Good Morning'],['night','Good Night'],['thanks','Thank You'],['sorry','So Sorry'],['congrats','Congrats!'],['late','Running Late'],['gossip','Juicy Gossip'],['luck','You Got This'],['metal','Epic Metal'],['trailer','Movie Trailer'],['news','Breaking News'],['violin','Sad Violin'],['hold','On Hold'],['hiphop','Hip Hop'],['casefilm','Case Film'],['romantic','Romantic Talk'],['party','Party Time'],['royal','Hear Ye!'],['warning','Warning'],['asmr','Cozy ASMR']], art = id => `stickers/${id}.webp`;
 let ac, voice = null, clip = null, picked = null, src = null, startedAt = 0, job = 0, rec = null, stopRec = null, cache = {};
 const session = type => { try { if (navigator.audioSession) navigator.audioSession.type = type; } catch {} }; // iPhone: 'playback' is heard even with the mute switch on
 // A share window, a download or a phone call can stop the page's sound for good. A tap may start a new one, so every tap that plays asks for a fresh start if needed.
@@ -139,7 +139,7 @@ function setVoice(v) {
   if (!StickerEngine.prepare(v)) { say("I couldn't hear a voice. Try again, a little louder.", true); return; }
   job++; voice = v; cache = {}; picked = null; clip = { left: v, right: v }; stop();
   $('slap').hidden = true; $('bar').hidden = true; $('play').disabled = false; 
-  document.querySelectorAll('.st').forEach(b => { b.setAttribute('aria-pressed', 'false'); }); say(tooLong ? 'Using the first minute. Now choose a genre.' : 'Now choose a genre.');
+  document.querySelectorAll('.st').forEach(b => { b.setAttribute('aria-pressed', 'false'); }); say(tooLong ? 'Using the first minute. Now choose a melo.' : 'Now choose a melo.');
 }
 const light = id => document.querySelectorAll('.st').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.id === id)));
 const slap = id => { $('slap').src = art(id); $('slap').hidden = false; $('slap').classList.remove('in'); void $('slap').offsetWidth; $('slap').classList.add('in'); };
@@ -161,9 +161,9 @@ async function pick(id) {
   try {
     if (mine[id] && !mine[id].left) mine[id] = { ...await unpack(await mine[id].file), file: mine[id].file }; if (me !== job) return;
     const c = mine[id] || (mine[id] = await StickerEngine.render(id, voice, undefined, progress)); if (me !== job) return;
-    for (const k in mine) if (k !== id) mine[k].file ? mine[k] = { file: mine[k].file } : delete mine[k]; // a phone can't hold twelve long songs unpacked
+    for (const k in mine) if (k !== id) mine[k].file ? mine[k] = { file: mine[k].file } : delete mine[k]; // a phone can't hold this many long songs unpacked
     clip = c; picked = id; say(''); $('bar').hidden = false; play(); c.file = c.file || pack(c, id); }
-  catch (err) { if (me === job) { say('That one failed. Try another genre.', true); console.error(err); } }
+  catch (err) { if (me === job) { say('That one failed. Try another melo.', true); console.error(err); } }
 }
 
 const unpack = async f => { const b = await new OfflineAudioContext(2, 1, SR).decodeAudioData(await f.arrayBuffer()); return { left: b.getChannelData(0), right: b.getChannelData(b.numberOfChannels - 1) }; };
@@ -223,7 +223,7 @@ $('share').onclick = async () => {
 };
 const download = f => { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 6e4); };
 $('save').onclick = async () => { download(await (clip.file = clip.file || pack(clip, picked))); say('Downloaded. Now send it through Messenger.'); };
-say(/FBAN|FBAV|FB_IAB|Instagram/.test(navigator.userAgent) ? 'To record and send, open this page in your browser: tap ⋯ first.' : 'Record your voice, then choose a genre.'); draw(); addEventListener('resize', () => draw(clip?.left));
+say(/FBAN|FBAV|FB_IAB|Instagram/.test(navigator.userAgent) ? 'To record and send, open this page in your browser: tap ⋯ first.' : 'Record your voice, then choose a melo.'); draw(); addEventListener('resize', () => draw(clip?.left));
 </script>
 </body>
 </html>

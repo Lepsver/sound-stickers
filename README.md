@@ -1,6 +1,6 @@
 # Voice Melo (beta)
 
-Record a voice memo, choose a genre, and send it with music.
+Record a voice memo, choose a melo, and send it with music.
 
 Try it: https://voicemelo.com
 
