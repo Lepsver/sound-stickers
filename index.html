@@ -59,7 +59,11 @@ button:focus-visible,label:focus-within{outline:3px solid var(--ink);outline-off
 .st:active img{transform:scale(.92)}
 @media (min-width:640px){.grid{grid-template-columns:repeat(4,minmax(0,1fr));margin:0 -48px}.st img{max-width:clamp(88px,calc((100dvh - 580px)/3),116px)}}
 @media (hover:hover){.st:hover img{transform:scale(1.1) rotate(-6deg)}}
-.share{position:sticky;bottom:calc(16px + env(safe-area-inset-bottom));z-index:1;height:60px;margin-top:14px;border-radius:30px;background:var(--ink);color:#fff;font-size:18px;font-weight:700;box-shadow:0 0 0 6px var(--bg)}
+.bar{position:sticky;bottom:calc(16px + env(safe-area-inset-bottom));z-index:1;display:flex;gap:8px;margin-top:14px;border-radius:30px;background:var(--bg);box-shadow:0 0 0 6px var(--bg)}
+.bar button{height:60px;border-radius:30px;font-size:18px;font-weight:700;white-space:nowrap}
+.share{flex:1;background:var(--ink);color:#fff}
+.save{flex:none;display:flex;align-items:center;gap:7px;padding:0 18px 0 15px;background:#fff}.save svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+@media (max-width:350px){.bar button{font-size:16px}.save{padding:0 13px 0 11px;gap:5px}}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -78,7 +82,7 @@ button:focus-visible,label:focus-within{outline:3px solid var(--ink);outline-off
   </section>
   <p class="msg" id="msg" role="status"></p>
   <section class="grid" id="grid" aria-label="Genres"></section>
-  <button class="share" id="share" hidden>Send your melo</button>
+  <div class="bar" id="bar" hidden><button class="share" id="share">Send your melo</button><button class="save" id="save"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10.500l5 5 5-5M5 20h14"/></svg>Download</button></div>
   <footer><a class="how" href="how.html">How it works</a><p>This is a beta version, still in testing. Interested in Melo? Write to me at <a href="mailto:levan@lepsver.com">levan@lepsver.com</a></p></footer>
 </main>
 <script src="samples.js"></script>
@@ -123,20 +127,20 @@ $('play').onclick = () => rec ? 0 : src ? stop() : play();
 function setVoice(v) {
   if (!StickerEngine.prepare(v)) { say("I couldn't hear a voice. Try again, a little louder.", true); return; }
   job++; voice = v; cache = {}; picked = null; clip = { left: v, right: v }; stop();
-  $('slap').hidden = true; $('share').hidden = true; $('play').disabled = false; 
+  $('slap').hidden = true; $('bar').hidden = true; $('play').disabled = false; 
   document.querySelectorAll('.st').forEach(b => { b.setAttribute('aria-pressed', 'false'); }); say(tooLong ? 'Using the first minute. Now choose a genre.' : 'Now choose a genre.');
 }
 async function pick(id) {
   const me = ++job; audio(); stop(); const [, name] = STICKERS.find(s => s[0] === id);
   document.querySelectorAll('.st').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.id === id)));
   $('slap').src = art(id); $('slap').hidden = false; $('slap').classList.remove('in'); void $('slap').offsetWidth; $('slap').classList.add('in');
-  $('share').hidden = true; say('Mixing ' + name + '…');
+  $('bar').hidden = true; say('Mixing ' + name + '…');
   const mine = cache, progress = p => { if (me !== job) return false; if (p > 0.05) say('Mixing ' + name + '… ' + Math.round(p * 100) + '%'); }; // tapping another sticker stops this one
   try {
     if (mine[id] && !mine[id].left) mine[id] = { ...await unpack(await mine[id].file), file: mine[id].file }; if (me !== job) return;
     const c = mine[id] || (mine[id] = await StickerEngine.render(id, voice, undefined, progress)); if (me !== job) return;
     for (const k in mine) if (k !== id) mine[k].file ? mine[k] = { file: mine[k].file } : delete mine[k]; // a phone can't hold twelve long songs unpacked
-    clip = c; picked = id; say(''); $('share').hidden = false; play(); c.file = c.file || pack(c, id); }
+    clip = c; picked = id; say(''); $('bar').hidden = false; play(); c.file = c.file || pack(c, id); }
   catch (err) { if (me === job) { say('That one failed. Try another genre.', true); console.error(err); } }
 }
 
@@ -191,8 +195,10 @@ const pack = async (c, id) => { const b = await encode(c); return new File([b], 
 $('share').onclick = async () => {
   const f = await (clip.file = clip.file || pack(clip, picked));
   if (navigator.canShare?.({ files: [f] })) try { return await navigator.share({ files: [f] }); } catch (e) { if (e.name === 'AbortError') return; }
-  const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1e4); say('Saved to Downloads. Send it from there.');
+  download(f); say('Saved to Downloads. Send it from there.');
 };
+const download = f => { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 6e4); };
+$('save').onclick = async () => { download(await (clip.file = clip.file || pack(clip, picked))); say('Downloading. Look in your Downloads folder.'); };
 say('Record your voice, then choose a genre.'); draw(); addEventListener('resize', () => draw(clip?.left));
 </script>
 </body>
