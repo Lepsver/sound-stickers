@@ -104,7 +104,7 @@ const quiet = () => { stop(); if (ac) ac.close(); ac = null; };
 const say = (t, err) => { $('msg').textContent = t; $('msg').classList.toggle('err', !!err); };
 const clock = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
 
-STICKERS.forEach(([id, name]) => { const b = document.createElement('button'); b.className = 'st'; b.dataset.id = id; b.setAttribute('aria-pressed', 'false'); b.innerHTML = `<img src="${art(id)}" alt="" draggable="false">${name}`; b.onclick = () => rec ? 0 : voice ? pick(id) : say('Record your voice first.', true); $('grid').append(b); });
+STICKERS.forEach(([id, name]) => { const b = document.createElement('button'); b.className = 'st'; b.dataset.id = id; b.setAttribute('aria-pressed', 'false'); b.innerHTML = `<img src="${art(id)}" alt="" draggable="false">${name}`; b.onclick = () => rec ? 0 : voice ? pick(id) : listen(id); $('grid').append(b); });
 
 // the letters of the logo jump to the real sound
 const letters = [...document.querySelectorAll('.ml g')].map((g, i) => [g, g.getAttribute('transform'), i % 4]), calm = matchMedia('(prefers-reduced-motion:reduce)');
@@ -123,14 +123,17 @@ function draw(data, pos = 0) {
   peaks.forEach((p, i) => { const bh = Math.max(bw, p / top * h); g.fillStyle = data ? (i / n < pos ? '#ff4a38' : '#1c1b22') : '#d6d1e3'; g.beginPath(); g.roundRect(i * 5 * r, (h - bh) / 2, bw, bh, bw / 2); g.fill(); });
 }
 const icon = on => { $('icon').setAttribute('d', on ? 'M6 5h12v14H6z' : 'M7 4l14 8-14 8z'); $('play').setAttribute('aria-label', on ? 'Stop' : 'Play'); };
-function stop() { jump(); if (src) { src.onended = null; try { src.stop(); } catch {} src = null; } icon(false); if (clip) { draw(clip.left); $('time').textContent = clock(clip.left.length / SR); } }
-function play() {
-  stop(); const a = audio(), b = a.createBuffer(2, clip.left.length, SR); b.copyToChannel(clip.left, 0); b.copyToChannel(clip.right, 1);
-  const s = src = a.createBufferSource(); s.buffer = b; s.connect(a.destination); s.onended = stop; s.start(); startedAt = a.currentTime; icon(true);
-  setTimeout(() => { if (src === s && a.currentTime - startedAt < 0.05) { stop(); say('Tap the play button to listen.'); } }, 2000);
-  const len = b.duration; (function tick() { if (src !== s) return; const t = a.currentTime - startedAt; draw(clip.left, t / len); jump(clip.left, Math.floor(t * SR), 2048); $('time').textContent = clock(t); requestAnimationFrame(tick); })();
+function stop() {
+  jump(); if (src) { src.onended = null; try { src.stop(); } catch {} src = null; } icon(false); draw(clip?.left); $('time').textContent = clock(clip ? clip.left.length / SR : 0);
+  if (!clip) { $('play').disabled = true; $('slap').hidden = true; light(null); }
 }
-$('play').onclick = () => { if (rec) return; if (src && ac.state === 'running') return stop(); audio(true); play(); };
+function play(c = clip) {
+  stop(); const a = audio(), b = a.createBuffer(2, c.left.length, SR); b.copyToChannel(c.left, 0); b.copyToChannel(c.right, 1);
+  const s = src = a.createBufferSource(); s.buffer = b; s.connect(a.destination); s.onended = stop; s.start(); startedAt = a.currentTime; icon(true);
+  setTimeout(() => { if (src === s && a.currentTime - startedAt < 0.05) { stop(); say(clip ? 'Tap the play button to listen.' : 'Tap it once more to listen.'); } }, 2000);
+  const len = b.duration; (function tick() { if (src !== s) return; const t = a.currentTime - startedAt; draw(c.left, t / len); jump(c.left, Math.floor(t * SR), 2048); $('time').textContent = clock(t); requestAnimationFrame(tick); })();
+}
+$('play').onclick = () => { if (rec) return; if (src && ac.state === 'running') return stop(); if (!clip) return; audio(true); play(); };
 
 function setVoice(v) {
   if (!StickerEngine.prepare(v)) { say("I couldn't hear a voice. Try again, a little louder.", true); return; }
@@ -138,10 +141,21 @@ function setVoice(v) {
   $('slap').hidden = true; $('bar').hidden = true; $('play').disabled = false; 
   document.querySelectorAll('.st').forEach(b => { b.setAttribute('aria-pressed', 'false'); }); say(tooLong ? 'Using the first minute. Now choose a genre.' : 'Now choose a genre.');
 }
+const light = id => document.querySelectorAll('.st').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.id === id)));
+const slap = id => { $('slap').src = art(id); $('slap').hidden = false; $('slap').classList.remove('in'); void $('slap').offsetWidth; $('slap').classList.add('in'); };
+// no voice yet: play the melo's own music, so people hear what they are choosing. A second tap stops it.
+const tastes = new Map(); let tasting = null;
+async function listen(id) {
+  const again = src && tasting === id, me = ++job; audio(true); stop(); say('Record your voice first.', true); if (again) return;
+  tasting = id; light(id);
+  try {
+    const c = tastes.get(id) || await StickerEngine.render(id, null, undefined, () => me === job); tastes.delete(id); tastes.set(id, c); if (tastes.size > 3) tastes.delete(tastes.keys().next().value);
+    if (me !== job || rec || voice) return; play(c); light(id); slap(id); $('play').disabled = false;
+  } catch (err) { if (me === job) { light(null); console.error(err); } }
+}
 async function pick(id) {
   const me = ++job; audio(true); stop(); const [, name] = STICKERS.find(s => s[0] === id);
-  document.querySelectorAll('.st').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.id === id)));
-  $('slap').src = art(id); $('slap').hidden = false; $('slap').classList.remove('in'); void $('slap').offsetWidth; $('slap').classList.add('in');
+  light(id); slap(id);
   $('bar').hidden = true; say('Mixing ' + name + '…');
   const mine = cache, progress = p => { if (me !== job) return false; if (p > 0.05) say('Mixing ' + name + '… ' + Math.round(p * 100) + '%'); }; // tapping another sticker stops this one
   try {
@@ -157,7 +171,7 @@ let tooLong = false;
 async function decode(buf) { const b = await new OfflineAudioContext(1, 1, SR).decodeAudioData(buf), n = Math.min(b.length, MAX * SR), v = new Float32Array(n); tooLong = b.length > (MAX + 1) * SR; for (let c = 0; c < b.numberOfChannels; c++) { const d = b.getChannelData(c); for (let i = 0; i < n; i++) v[i] += d[i] / b.numberOfChannels; } return v; }
 $('rec').onclick = async () => {
   if (rec) return stopRec(); if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) return say('Open this page in Safari or Chrome to record.', true);
-  quiet(); let stream; $('rec').disabled = true; session('play-and-record');
+  job++; quiet(); let stream; $('rec').disabled = true; session('play-and-record');
   const asking = setTimeout(() => say('Allow the microphone to start recording.'), 700);
   try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch { session('playback'); say('Allow the microphone in your browser to record.', true); return; } finally { clearTimeout(asking); $('rec').disabled = false; }
   let awake = null; navigator.wakeLock?.request('screen').then(w => rec ? awake = w : w.release(), () => {}); // a phone would lock itself during a long message

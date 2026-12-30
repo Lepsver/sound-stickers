@@ -550,7 +550,8 @@ const SCENES = {
 const PRE = 4.6; // every part starts this much early, so that echoes and levels are already right at the join
 async function render(id, raw, solo, step, parts) {
   await loadBank();
-  const P = prepare(raw); if (!P) throw new Error('no-voice');
+  // no voice yet: the same song with an empty place where somebody would speak, so people can hear what it is
+  const P = raw ? prepare(raw) : { v: new Float32Array(3.4 * SR), segs: [[0, 1.5], [2.1, 3.4]], dur: 3.4, hook: [0, 0.9], tail: [2.6, 3.4] }; if (!P) throw new Error('no-voice');
   const sc = SCENES[id], L = sc.plan(P), dur = L.dur, n = parts || Math.max(1, Math.min(8, Math.round(dur / (SAFARI ? 32 : 16)))) /* fewer, longer parts need less memory */, cuts = [0];
   for (let i = 1; i < n; i++) { // join only while the voice is over the repeating music, never inside a break
     let c = (dur * i - PRE * (n - i)) / n; if (L.joins) c = L.joins.reduce((a, b) => Math.abs(b - c) < Math.abs(a - c) ? b : a, 0);
@@ -563,7 +564,7 @@ async function render(id, raw, solo, step, parts) {
   const frame = SAFARI && document.body ? document.body.appendChild(Object.assign(document.createElement('iframe'), { hidden: true })) : null, Mixer = frame?.contentWindow?.OfflineAudioContext || OfflineAudioContext;
   const mix = async (c, i) => {
     const from = i ? c - lead : 0, to = i + 1 < cuts.length ? cuts[i + 1] + X / SR : dur, S = studio(dur, P, solo, from, to, Mixer);
-    sc.play(S, P, L); S.duckTo(L.duck);
+    sc.play(S, P, L); S.duckTo(raw ? L.duck : 1);
     const b = await S.render(tell), a0 = Math.round(c * SR), skip = Math.round((c - from) * SR), last = i + 1 === cuts.length;
     [left, right].forEach((o, ch) => { const d = b.getChannelData(ch), m = Math.min(d.length - skip, N - a0); for (let k = 0; k < m; k++) { let g = 1; if (i && k < X) g = k / X; if (!last && k >= m - X) g = Math.min(g, (m - k) / X); o[a0 + k] += d[skip + k] * g; } });
   };
