@@ -59,6 +59,8 @@ button:focus-visible,label:focus-within{outline:3px solid var(--ink);outline-off
 .st[aria-pressed=true]{background:#fff}
 .st:active img{transform:scale(.92)}
 @media (min-width:640px){.grid{grid-template-columns:repeat(4,minmax(0,1fr));margin:0 -48px}.st img{max-width:clamp(88px,calc((100dvh - 580px)/3),116px)}}
+.set{grid-column:1/-1;margin:18px 0 2px;font-size:20px;font-weight:700;line-height:1.2;text-align:center}
+@media (min-width:700px){.grid{grid-template-columns:repeat(5,minmax(0,1fr));margin:0 -110px}}
 @media (hover:hover){.st:hover img{transform:scale(1.1) rotate(-6deg)}}
 .bar{position:sticky;bottom:calc(16px + env(safe-area-inset-bottom));z-index:1;display:flex;gap:8px;margin-top:14px;border-radius:30px;background:var(--bg);box-shadow:0 0 0 6px var(--bg)}
 .bar button{flex:1 1 0;height:60px;border-radius:30px;font-size:18px;font-weight:700;white-space:nowrap}
@@ -89,11 +91,12 @@ button:focus-visible,label:focus-within{outline:3px solid var(--ink);outline-off
   <footer><a class="how" href="how.html">How it works</a><p>This is a beta version, still in testing. Interested in Melo? Write to me at <a href="mailto:levan@lepsver.com">levan@lepsver.com</a></p><p class="best">Melo works best with Facebook Messenger right now.</p></footer>
 </main>
 <script src="samples.js?v=0dde8d26"></script>
-<script src="melos.js?v=37cc01c8"></script>
+<script src="melos.js?v=f0e1699c"></script>
 <script src="engine.js?v=55dcc733"></script>
 <script>
 const $ = id => document.getElementById(id), MAX = 60, SR = StickerEngine.SR;
-const STICKERS = [['newyear','Happy New Year'],['tada','Ta-Da!'],['drama','Drama Queen'],['wild','Wild Life'],['duel','We Need to Talk'],['missyou','Miss You'],['friday',"It's Friday!"],['eat',"Let's Eat"],['getwell','Get Well Soon'],['goal','GOOOAL!'],['secret','Top Secret'],['spooky','Spooky Story'],['mom','Love You Mom'],['baby',"It's a Baby!"],['level','Level Up'],['noir','Film Noir'],['captain','Your Captain'],['payme','Pay Me Back'],['birthday','Happy Birthday'],['invite',"You're Invited"],['morning','Good Morning'],['night','Good Night'],['thanks','Thank You'],['sorry','So Sorry'],['congrats','Congrats!'],['late','Running Late'],['gossip','Juicy Gossip'],['luck','You Got This'],['joke','Just Kidding'],['metal','Epic Metal'],['trailer','Movie Trailer'],['news','Breaking News'],['violin','Sad Violin'],['hold','On Hold'],['hiphop','Hip Hop'],['casefilm','Case Film'],['romantic','Romantic Talk'],['party','Party Time'],['royal','Hear Ye!'],['warning','Warning'],['asmr','Cozy ASMR']], art = id => `stickers/${id}.webp`;
+const SETS = {"ambulance": "On the way", "tennis": "Sports", "dog": "Animals & nature", "usa": "Countries"}; // a title before the first melo of each set
+const STICKERS = [['newyear','Happy New Year'],['tada','Ta-Da!'],['drama','Drama Queen'],['wild','Wild Life'],['duel','We Need to Talk'],['missyou','Miss You'],['friday',"It's Friday!"],['eat',"Let's Eat"],['getwell','Get Well Soon'],['goal','GOOOAL!'],['secret','Top Secret'],['spooky','Spooky Story'],['mom','Love You Mom'],['baby',"It's a Baby!"],['level','Level Up'],['noir','Film Noir'],['captain','Your Captain'],['payme','Pay Me Back'],['birthday','Happy Birthday'],['invite',"You're Invited"],['morning','Good Morning'],['night','Good Night'],['thanks','Thank You'],['sorry','So Sorry'],['congrats','Congrats!'],['late','Running Late'],['gossip','Juicy Gossip'],['luck','You Got This'],['joke','Just Kidding'],['metal','Epic Metal'],['trailer','Movie Trailer'],['news','Breaking News'],['violin','Sad Violin'],['hold','On Hold'],['hiphop','Hip Hop'],['casefilm','Case Film'],['romantic','Romantic Talk'],['party','Party Time'],['royal','Hear Ye!'],['warning','Warning'],['asmr','Cozy ASMR'],['ambulance','Ambulance'],['firetruck','Fire Truck'],['police','Police'],['car','Drive'],['plane','Take-Off'],['tennis','Tennis'],['basket','Basketball'],['baseball','Baseball'],['football','Football'],['boxing','Boxing'],['dog','Dog'],['cat','Cat'],['beach','Beach'],['rain','Rainy Day'],['usa','USA'],['germany','Germany'],['japan','Japan'],['india','India'],['uk','UK'],['france','France'],['italy','Italy'],['canada','Canada'],['brazil','Brazil'],['russia','Russia'],['spain','Spain'],['south-korea','South Korea'],['mexico','Mexico'],['australia','Australia'],['turkey','Turkey'],['indonesia','Indonesia'],['netherlands','Netherlands'],['saudi-arabia','Saudi Arabia'],['switzerland','Switzerland'],['georgia','Georgia']], art = id => `stickers/${id}.webp`;
 let ac, voice = null, clip = null, picked = null, src = null, startedAt = 0, job = 0, rec = null, stopRec = null, cache = {};
 const session = type => { try { if (navigator.audioSession) navigator.audioSession.type = type; } catch {} }; // iPhone: 'playback' is heard even with the mute switch on
 // A share window, a download or a phone call can stop the page's sound for good. A tap may start a new one, so every tap that plays asks for a fresh start if needed.
@@ -106,7 +109,7 @@ const quiet = () => { stop(); if (ac) ac.close(); ac = null; };
 const say = (t, err) => { $('msg').textContent = t; $('msg').classList.toggle('err', !!err); };
 const clock = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
 
-STICKERS.forEach(([id, name]) => { const b = document.createElement('button'); b.className = 'st'; b.dataset.id = id; b.setAttribute('aria-pressed', 'false'); b.innerHTML = `<img src="${art(id)}" alt="" draggable="false">${name}`; b.onclick = () => rec ? 0 : voice ? pick(id) : listen(id); $('grid').append(b); });
+STICKERS.forEach(([id, name]) => { const b = document.createElement('button'); b.className = 'st'; b.dataset.id = id; b.setAttribute('aria-pressed', 'false'); b.innerHTML = `<img src="${art(id)}" alt="" draggable="false" loading="lazy">${name}`; b.onclick = () => rec ? 0 : voice ? pick(id) : listen(id); if (SETS[id]) { const h = document.createElement('h2'); h.className = 'set'; h.textContent = SETS[id]; $('grid').append(h); } $('grid').append(b); });
 
 // the letters of the logo jump to the real sound
 const letters = [...document.querySelectorAll('.ml g')].map((g, i) => [g, g.getAttribute('transform'), i % 4]), calm = matchMedia('(prefers-reduced-motion:reduce)');
