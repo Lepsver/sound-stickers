@@ -8,7 +8,7 @@ The voice is mixed in the browser, on the device. It is never uploaded.
 
 ## Sounds
 
-The drums, cymbals and bass are real recordings, all released under CC0 1.0. The music of 25 melos and the 14 situation sounds (ambulance, tennis, dog and so on, all in `melos/`) were made with ElevenLabs for testing. They are not CC0, so please don't reuse them. The code makes everything else.
+The drums, cymbals and bass are real recordings, all released under CC0 1.0. The music of 31 melos, the 33 short sounds and the 5 places (ambulance, tennis, LOL, café and so on, all in `melos/`) were made with ElevenLabs for testing. They are not CC0, so please don't reuse them. The code makes everything else.
 
 | Sounds | Source |
 |---|---|
