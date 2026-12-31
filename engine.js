@@ -1,5 +1,5 @@
 // Sound Stickers engine. Epic Metal, Hip Hop and Case Film use real recordings (samples.js, all CC0 or public domain);
-// everything else is calculated here. No AI, no paid services.
+// the melos listed in melos.js use music made with ElevenLabs; everything else is calculated here.
 // render(id, voice) -> { left, right, sr }, where voice is mono Float32Array at 44.1 kHz.
 (() => {
 const SR = 44100;
@@ -1046,7 +1046,7 @@ const SCENES = {
 };
 
 const PRE = 4.6; // every part starts this much early, so that echoes and levels are already right at the join
-async function render(id, raw, solo, step, parts) {
+async function mixSong(id, raw, solo, step, parts) {
   await loadBank();
   // no voice yet: the same song with an empty place where somebody would speak, so people can hear what it is
   const P = raw ? prepare(raw) : { v: new Float32Array(3.4 * SR), segs: [[0, 1.5], [2.1, 3.4]], dur: 3.4, hook: [0, 0.9], tail: [2.6, 3.4] }; if (!P) throw new Error('no-voice');
@@ -1074,6 +1074,25 @@ async function render(id, raw, solo, step, parts) {
   const g = solo ? 1 : Math.min(3, 0.17 / Math.sqrt(s / left.length)), lim = x => { const a = Math.abs(x); return a < 0.7 ? x : Math.sign(x) * (0.7 + 0.27 * Math.tanh((a - 0.7) / 0.27)); }, fade = Math.floor(0.25 * SR);
   if (!solo) for (let i = 0; i < left.length; i++) { const f = Math.min(1, (left.length - i) / fade); left[i] = lim(left[i] * g) * f; right[i] = lim(right[i] * g) * f; }
   return { left, right, sr: SR, layout: L, cuts };
+}
+for (const f of window.MELO_SCENES || []) Object.assign(SCENES, f({ bank }));
+// Produced recordings are big, so each melo's are loaded on the first tap, and only the last few stay in memory (a phone has little).
+const MELOS = window.MELOS || {}, arriving = {}, busy = {}, names = {}, recent = [];
+const need = id => {
+  if (recent.includes(id)) recent.splice(recent.indexOf(id), 1); recent.push(id);
+  for (const old of [...recent]) if (recent.length > (SAFARI ? 2 : 4) && !busy[old]) { recent.splice(recent.indexOf(old), 1); (names[old] || []).forEach(n => delete bank[n]); delete arriving[old]; }
+  return arriving[id] = arriving[id] || (async () => {
+    const s = Object.assign(document.createElement('script'), { src: 'melos/' + id + '.js?v=' + MELOS[id] });
+    try {
+      await new Promise((ok, no) => { s.onload = ok; s.onerror = () => no(new Error('no-music')); document.head.append(s); });
+      const c = new OfflineAudioContext(2, 1, SR), parts = PARTS[id]; delete PARTS[id]; names[id] = [];
+      await Promise.all(Object.entries(parts).map(async ([k, b]) => { const n = k.includes('_') ? k : id + '_' + k; bank[n] = await c.decodeAudioData(Uint8Array.from(atob(b), x => x.charCodeAt(0)).buffer); names[id].push(n); }));
+    } catch (e) { delete arriving[id]; throw e; } finally { s.remove(); } // a failed load is tried again on the next tap
+  })();
+};
+async function render(id, ...rest) {
+  if (!MELOS[id]) return mixSong(id, ...rest);
+  busy[id] = (busy[id] || 0) + 1; try { await need(id); return await mixSong(id, ...rest); } finally { busy[id]--; }
 }
 window.StickerEngine = { render, prepare, DJ, ids: Object.keys(SCENES), SR };
 })();

@@ -15,3 +15,7 @@
 !/stickers/
 /stickers/*
 !/stickers/*.webp
+!/melos.js
+!/melos/
+/melos/*
+!/melos/*.js

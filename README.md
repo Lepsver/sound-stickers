@@ -8,7 +8,7 @@ The voice is mixed in the browser, on the device. It is never uploaded.
 
 ## Sounds
 
-The drums, cymbals and bass are real recordings, all released under CC0 1.0. The code makes everything else.
+The drums, cymbals and bass are real recordings, all released under CC0 1.0. The music of 22 melos (the ones in `melos/`) was made with ElevenLabs for testing. It is not CC0, so please don't reuse it. The code makes everything else.
 
 | Sounds | Source |
 |---|---|
